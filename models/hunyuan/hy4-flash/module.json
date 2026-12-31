@@ -1,0 +1,48 @@
+{
+  "title": "Hy4 flash",
+  "subtitle": "多模态 MoE",
+  "vendor": "腾讯混元",
+  "published": true,
+  "date": "2026-12-31",
+  "summary": "模型如何从百万个 token 里找到一句话？跟随一次预测，读懂稀疏索引、滑动窗口和片段记忆。",
+  "tags": ["Hy4Flash", "Hy4-flash", "Hunyuan", "混元", "Tencent", "Transformer", "多模态", "MoE", "视觉", "语言模型"],
+  "offline": "Hy4-flash.html",
+  "layout": "explorer",
+  "legacyRoot": true,
+  "routes": ["indexpool", "swa", "qkv", "mla", "engram", "decoder", "vision", "dfly", "draft", "tensor", "overview"],
+  "cover": "assets/hy4-flash/architecture.svg",
+  "metrics": [
+    ["220B", "总参数量"],
+    ["12B", "每 token 激活"],
+    ["1M", "上下文长度"],
+    ["42", "主干层数"]
+  ],
+  "compact": {"home":"总览","distribution":"层分布","attention":"注意力","experts":"专家","trace":"张量","weights":"存储","decoder":"算子图"},
+  "shortcuts": [
+    ["架构总览", "home"],
+    ["层分布", "distribution"],
+    ["注意力机制", "attention"],
+    ["专家与记忆", "experts"],
+    ["张量追踪", "trace"],
+    ["参数与存储", "weights"],
+    ["算子图", "decoder"]
+  ],
+  "topics": [
+    ["42 层分布", "distribution", "模型结构", "查看每层的注意力类型、前馈网络和记忆注入点。", "layers", "Dense iHC 残差"],
+    ["IndexPool 稀疏索引", "indexpool", "注意力机制", "每 4 个位置组成一组，先筛选，再读取远处的内容。", "index", "Top-k Indexer 索引器"],
+    ["SWA 滑动窗口", "swa", "注意力机制", "移动查询位置，看最近 512 个 token 如何进出窗口。", "window", "滑窗 局部"],
+    ["Engram 片段记忆", "engram", "注意力机制", "替换一个词，观察二元和三元片段的查表结果。", "memory", "N-gram 哈希 门控"],
+    ["MLA 潜在注意力", "mla", "注意力机制", "拆开 Q、K、V，查看每个位置如何缓存 576 个数值。", "latent", "RoPE 压缩 KV Cache"],
+    ["MoE 专家路由", "experts", "模型结构", "切换输入词，观察路由器如何从 512 个专家里选出 16 个。", "route", "LatentMoE FFN 共享专家"],
+    ["张量形状追踪", "trace", "推理分析", "对比预填充和解码，逐步查看形状与缓存占用。", "tensor", "KV Cache Tensor shape Prefill Decode CSV"],
+    ["算子计算图", "decoder", "模型结构", "展开解码层，检查算子的输入输出、权重与公式。", "graph", "Decoder 实现 代码"],
+    ["参数与存储", "weights", "推理分析", "切换权重精度，估算各个模块需要的存储空间。", "weights", "BF16 量化 显存"]
+  ],
+  "links": [
+    ["注意力权重与计算", "qkv", "Softmax QKV Sink"],
+    ["稀疏与滑窗掩码对比", "map-panel", "Mask 可见范围"],
+    ["视觉编码与图文融合", "vision", "ViT 图像输入 LM Head"],
+    ["DFly2 投机解码", "dfly", "草稿网络"],
+    ["iHC 四路残差", "ihc", "超连接"]
+  ]
+}

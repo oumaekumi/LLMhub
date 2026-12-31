@@ -1,0 +1,17 @@
+{
+  "groups": [
+    {
+      "id": "models",
+      "name": "模型",
+      "summary": "按模型系列浏览架构图解、注意力机制与推理分析。",
+      "categories": [
+        {
+          "id": "hunyuan",
+          "name": "腾讯混元",
+          "subtitle": "Hunyuan",
+          "summary": "查看混元系列模型的架构、逐层计算与推理过程。"
+        }
+      ]
+    }
+  ]
+}

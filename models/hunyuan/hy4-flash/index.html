@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Hy4 flash · 多模态 MoE · LLMhub</title>
+<meta name="description" content="模型如何从百万个 token 里找到一句话？跟随一次预测，读懂稀疏索引、滑动窗口和片段记忆。">
+<link rel="canonical" href="https://oumaekumi.github.io/LLMhub/models/hunyuan/hy4-flash/">
+<link rel="icon" href="../../../assets/mark.svg">
+
+<script>try{if(localStorage.getItem('hy4-theme')==='dark')document.documentElement.dataset.theme='dark'}catch{}</script>
+<link rel="stylesheet" href="../../../assets/site.css">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body class="reading">
+<header class="mast"><div class="bar frame">
+<a href="../../../" class="logo"><img width="37" height="37" alt="" src="../../../assets/mark.svg">LLMhub</a>
+<div class="directory">
+<button aria-expanded="false" aria-controls="directories">Hy4 flash <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+<div id="directories" hidden><a href="../../../models/">模型目录<svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a><a href="../../../models/hunyuan/">腾讯混元<svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></div>
+</div>
+<nav class="atlas-nav" aria-label="专题章节"><a href="#home" aria-label="架构总览" data-short="总览">架构总览</a><a href="#distribution" aria-label="层分布" data-short="层分布">层分布</a><a href="#attention" aria-label="注意力机制" data-short="注意力">注意力机制</a><a href="#experts" aria-label="专家与记忆" data-short="专家">专家与记忆</a><a href="#trace" aria-label="张量追踪" data-short="张量">张量追踪</a><a href="#weights" aria-label="参数与存储" data-short="存储">参数与存储</a><a href="#decoder" aria-label="算子图" data-short="算子图">算子图</a></nav>
+<div class="utility">
+<button class="find" aria-label="搜索模型或机制" title="搜索 (/)"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0Zm-2.5 5.5L21 21"/></svg><span>搜索模型或机制</span><kbd>/</kbd></button>
+<button data-source aria-label="参考资料" title="参考资料"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C8 3 5 4 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg></button><a download title="下载离线版" aria-label="下载离线版" href="../../../downloads/Hy4-flash.html"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a>
+<button id="theme" aria-label="切换主题"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg></button>
+</div></div></header>
+<dialog class="finder" aria-label="站内搜索">
+<form method="dialog"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0Zm-2.5 5.5L21 21"/></svg><input type="search" placeholder="搜索模型、章节或机制" autofocus aria-label="搜索词"><button aria-label="关闭搜索"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"/></svg></button></form>
+<div class="results"><a href="" data-keys="Hy4 flash Hy4Flash Hy4-flash Hunyuan 混元 Tencent Transformer 多模态 MoE 视觉 语言模型 腾讯混元"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C8 3 5 4 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><b>Hy4 flash</b><span>腾讯混元</span><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><a href="#home" data-keys="Hy4 flash 架构总览"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C8 3 5 4 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><b>架构总览</b><span>Hy4 flash</span><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><a href="#distribution" data-keys="Hy4 flash 42 层分布 模型结构 查看每层的注意力类型、前馈网络和记忆注入点。 layers Dense iHC 残差"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C8 3 5 4 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><b>42 层分布</b><span>Hy4 flash</span><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><a href="#attention" data-keys="Hy4 flash 注意力机制"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C8 3 5 4 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><b>注意力机制</b><span>Hy4 flash</span><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><a href="#experts" data-keys="Hy4 flash MoE 专家路由 模型结构 切换输入词，观察路由器如何从 512 个专家里选出 16 个。 route LatentMoE FFN 共享专家"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C8 3 5 4 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><b>MoE 专家路由</b><span>Hy4 flash</span><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><a href="#trace" data-keys="Hy4 flash 张量形状追踪 推理分析 对比预填充和解码，逐步查看形状与缓存占用。 tensor KV Cache Tensor shape Prefill Decode CSV"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C8 3 5 4 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><b>张量形状追踪</b><span>Hy4 flash</span><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><a href="#weights" data-keys="Hy4 flash 参数与存储 推理分析 切换权重精度，估算各个模块需要的存储空间。 weights BF16 量化 显存"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C8 3 5 4 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><b>参数与存储</b><span>Hy4 flash</span><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><a href="#decoder" data-keys="Hy4 flash 算子计算图 模型结构 展开解码层，检查算子的输入输出、权重与公式。 graph Decoder 实现 代码"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C8 3 5 4 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><b>算子计算图</b><span>Hy4 flash</span><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><a href="#qkv" data-keys="Hy4 flash 注意力权重与计算 Softmax QKV Sink"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C8 3 5 4 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><b>注意力权重与计算</b><span>Hy4 flash</span><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><a href="#map-panel" data-keys="Hy4 flash 稀疏与滑窗掩码对比 Mask 可见范围"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C8 3 5 4 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><b>稀疏与滑窗掩码对比</b><span>Hy4 flash</span><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><a href="#vision" data-keys="Hy4 flash 视觉编码与图文融合 ViT 图像输入 LM Head"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C8 3 5 4 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><b>视觉编码与图文融合</b><span>Hy4 flash</span><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><a href="#dfly" data-keys="Hy4 flash DFly2 投机解码 草稿网络"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C8 3 5 4 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><b>DFly2 投机解码</b><span>Hy4 flash</span><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><a href="#ihc" data-keys="Hy4 flash iHC 四路残差 超连接"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C8 3 5 4 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><b>iHC 四路残差</b><span>Hy4 flash</span><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><a href="#indexpool" data-keys="Hy4 flash IndexPool 稀疏索引 注意力机制 每 4 个位置组成一组，先筛选，再读取远处的内容。 index Top-k Indexer 索引器"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C8 3 5 4 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><b>IndexPool 稀疏索引</b><span>Hy4 flash</span><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><a href="#swa" data-keys="Hy4 flash SWA 滑动窗口 注意力机制 移动查询位置，看最近 512 个 token 如何进出窗口。 window 滑窗 局部"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C8 3 5 4 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><b>SWA 滑动窗口</b><span>Hy4 flash</span><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><a href="#engram" data-keys="Hy4 flash Engram 片段记忆 注意力机制 替换一个词，观察二元和三元片段的查表结果。 memory N-gram 哈希 门控"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C8 3 5 4 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><b>Engram 片段记忆</b><span>Hy4 flash</span><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><a href="#mla" data-keys="Hy4 flash MLA 潜在注意力 注意力机制 拆开 Q、K、V，查看每个位置如何缓存 576 个数值。 latent RoPE 压缩 KV Cache"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C8 3 5 4 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><b>MLA 潜在注意力</b><span>Hy4 flash</span><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></div>
+<p hidden>没有找到匹配的条目，试试模型名或机制名称。</p>
+</dialog>
+<div id="atlas" hidden aria-label="交互式算子图">
+<section class="stage">
+<div class="chart-nav">
+<nav aria-label="选择计算图">
+<a href="#decoder">解码层</a><a href="#vision">图文输入与输出</a><a href="#dfly">DFly2 草稿</a>
+</nav>
+<button id="help" class="btn flat"><i data-icon="book"></i>读图说明</button></div>
+<div class="stage-controls">
+<div id="layerCtrl">
+<label for="aLayer">主干层</label>
+<div class="lstep"><button id="prevLayer" aria-label="前一层"><i data-icon="left"></i></button><select id="aLayer" aria-label="实际层号"></select><button id="nextLayer" aria-label="后一层"><i data-icon="right"></i></button></div>
+</div>
+<div id="modeCtrl"><button data-phase="pre">Prefill</button><button data-phase="dec">Decode</button></div>
+<label id="actx">长度 T <select aria-label="上下文长度" id="aLength"><option value="128">128</option><option value="512">512</option><option value="2048">2,048</option><option value="4096" selected>4,096</option><option value="8192">8,192</option><option value="32768">32,768</option><option value="131072">131,072</option><option value="1048576">1M</option></select></label>
+<label id="picCtrl" hidden>图像边长 <select id="aSize"><option>512</option><option>768</option><option>1024</option><option>1536</option><option>2048</option></select> px</label>
+<div id="control-label"></div>
+<div class="graph-tools">
+<button id="zoomDown" aria-label="缩小" title="缩小">−</button><button id="zoomFit" title="适合宽度" aria-label="适合宽度">100%</button><button id="zoomUp" title="放大" aria-label="放大">+</button>
+<button id="focusStage" title="专注模式" aria-label="专注模式"><i data-icon="expand"></i></button>
+</div>
+</div>
+<div class="stage-frame">
+<div class="stage-caption">
+<div><span id="kicker"></span><h2 id="gTitle"></h2></div>
+<div class="glegend"><span>张量</span><span>外部输入</span><span>权重</span><span>算子</span></div>
+<button id="collapse" hidden>收起 ×</button>
+</div>
+<div class="branch-nav" id="branchNav"></div>
+<div id="viewport" tabindex="0" aria-label="算子画布，可滚动、拖动或按方向键平移">
+<div id="stage-inner"><div id="drawing"></div></div>
+</div>
+<div class="hintline"><span>拖动空白处平移 · Ctrl + 滚轮缩放</span><span>点击模块展开 · 点击算子固定详情</span></div>
+</div>
+</section>
+<aside id="inspect" aria-label="模块详情"></aside>
+</div>
+<dialog id="atlasHelp"><div class="spread"><h2>算子图怎么读</h2><button class="iconbtn" data-dismiss aria-label="关闭"><i data-icon="close"></i></button></div><div class="dialog-body">
+<h4>先选层，再沿箭头往下读</h4>
+<p>从 L1 看 Engram 和 IndexPool，切换到 L2 比较滑窗，回到 L0 查看唯一的稠密前馈层。带有「点击展开」的模块可以继续拆解。悬停预览，点击固定详情，再点同一节点或按 Esc 取消固定。移动端点击节点后可在底部阅读。</p>
+<h4>连线的含义</h4><p>蓝色实线传递张量，灰色虚线保留残差，金色虚线输入参数，紫色虚线输入位置、索引或其他运行数据。边框和标签区分算子、参数和中间结果。</p>
+<h4>形状与符号</h4><p>B 是批量，T 是含本次输入的总长度，S 是本次长度。预填充时 S = T，逐词解码时 S = 1。H = 3,072 是隐藏宽度，V = 120,832 是词表大小，N 为本层注意力头数，K 表示注意力的键长度。图中按逻辑张量标注，具体数值随参数更新。线性权重按 [输出维度, 输入维度] 表示。</p>
+<h4>快捷键</h4><p>在画布内使用方向键平移，按 + 或 − 缩放，按 0 适合宽度。Esc 依次取消固定、收起模块、退出专注模式。</p>
+<button class="btn soft" id="fromHelp">查看数据来源与统计口径 <i data-icon="arrow"></i></button>
+</div></dialog>
+<main class="shell" id="home">
+<div class="intro spread">
+<div><div class="row"><h1>Hy4 flash</h1><span class="tag">多模态 MoE</span></div><p>文本与图像如何进入主干，再生成下一个 token？</p></div>
+<div class="metrics">
+<div class="metric" title="开源模型卡约 220B，腾讯发布页另列 224B，详见参考资料"><strong>220B</strong><span>总参数量</span></div>
+<div class="metric" title="官方近似值，纯文本路径约 11.3B"><strong>12B</strong><span>每 Token 激活</span></div>
+<div class="metric" title="1,048,576 tokens"><strong>1M</strong><span>上下文长度</span></div>
+<div class="metric"><strong>42</strong><span>主干层数</span></div>
+</div>
+</div>
+<section class="panel figure" id="overview" aria-label="模型架构">
+<div class="board">
+<div class="toolbar">
+<div class="row"><h2><i data-icon="cube"></i>模型架构</h2><button class="btn soft" id="tour"></button></div>
+<div class="row"><div class="tabs" id="views"><button class="active" data-view="3d"><i data-icon="layers"></i>立体图</button><button data-view="flow"><i data-icon="flow"></i>流程图</button></div><button class="iconbtn" id="expand" aria-label="放大架构图" title="放大架构图"><i data-icon="expand"></i></button></div>
+</div>
+<div id="art"></div>
+<div class="board-footer"><span class="hint"><i data-icon="cursor"></i>点击模块查看详情</span><div class="row" style="gap:18px"><span><i class="key-line"></i>前向计算</span><span><i class="key-line dash"></i>缓存与索引复用</span></div></div>
+</div>
+<aside class="inspector">
+<div class="spread"><span class="overline">模块详情</span><div class="stepper"><span id="slideNo" class="small mono" style="margin-right:6px"></span><button class="iconbtn" data-modstep="-1" aria-label="上一个模块"><i data-icon="left"></i></button><button class="iconbtn" data-modstep="1" aria-label="下一个模块"><i data-icon="right"></i></button></div></div>
+<div id="module" aria-live="polite"></div>
+</aside>
+</section>
+<section class="choices" id="study" aria-label="深入理解主干">
+ <h2>读懂混合注意力</h2>
+ <div>
+ <a href="#indexpool"><b>IndexPool · 找远处的线索 <i data-icon="arrow"></i></b>索引器按组打分，选出最多 2,048 个位置。</a>
+ <a href="#swa"><b>SWA · 看最近的上下文 <i data-icon="arrow"></i></b>每个位置直接读取自己和至多 511 个历史位置。</a>
+ <a href="#engram"><b>Engram · 补充片段记忆 <i data-icon="arrow"></i></b>在 4 个指定层，先查短词片段，再做注意力。</a>
+ </div>
+</section>
+<section class="panel section" id="distribution">
+<div class="section-title"><div class="row"><h2><i data-icon="layers"></i>主干层分布</h2><span class="caption">L0 – L41</span></div>
+<div class="legend" id="filters" aria-label="高亮层类型">
+<button class="active" data-filter="all">全部 <b>42</b></button>
+<button data-filter="sparse"><i class="swatch" style="--c:#13af99"></i>稀疏注意力 <b>12</b></button>
+<button data-filter="swa"><i class="swatch" style="--c:#6498f3"></i>滑动窗口 <b>30</b></button>
+<button data-filter="mem"><i class="diamond"></i>Engram <b>4</b></button>
+<button data-filter="dense"><i class="swatch" style="--c:#173d51;height:5px"></i>Dense <b>1</b></button>
+</div></div>
+<p class="guide-text">从左到右依次经过 42 层。选择一个层号，查看它的计算步骤，或用图例突出同类层。层号从 0 开始。</p>
+<div id="layers" aria-label="选择主干层"></div>
+<div class="layer-info"><div class="spread">
+<div id="layer-summary" aria-live="polite"></div>
+<div class="row"><div class="stepper"><button class="iconbtn" data-layerstep="-1" aria-label="上一层"><i data-icon="left"></i></button><button class="iconbtn" data-layerstep="1" aria-label="下一层"><i data-icon="right"></i></button></div>
+<a class="btn" href="#decoder">查看算子图</a><button class="btn primary" id="follow">追踪张量<i data-icon="arrow"></i></button></div>
+</div></div>
+<div id="layer-flow" class="flow-chain"></div><div id="shortcuts" class="quicklinks"></div>
+<p id="layer-note" class="note"></p>
+<details id="ihc"><summary>为什么残差是 4 路，注意力输入却只有 3,072 维？</summary><p>输入嵌入先复制成 4 路，每路宽度均为 3,072。每个子层的 iHC 根据当前状态计算两组系数。读取时对 4 路做加权求和，子层只处理一个 3,072 维向量。写回时将同一个输出按各路系数进行缩放，再分别加回原来的 4 路。注意力和 FFN 各做一次这样的读写。最后通过 HC Head 汇合，再做 RMSNorm。</p><p class="mono">x = Σᵢ preᵢ · hᵢ &nbsp; → &nbsp; h′ᵢ = hᵢ + postᵢ · F(x)</p></details>
+<details id="draft"><summary>DFly2 的 5 层草稿网络如何复用主干？</summary><p>DFly2 约有 0.85B 参数，位于 42 层主干之外。草稿网络先预测候选 token，主模型再验证。每个草稿层直接读取下方对应稀疏层的 KV 和索引结果，每次最多读取 2,048 个位置，无需再为草稿模型维护一套独立的 KV 缓存。这里的“复用”仅指草稿分支，主干仍需保存历史。</p><div id="draft-map" class="row wrap" style="margin-top:12px"></div></details>
+</section>
+<section id="attention" class="panel section">
+<div class="section-title"><div class="row"><h2><i data-icon="book"></i>注意力机制</h2></div><button class="btn" data-jumpmap>对比可见范围<i data-icon="arrow"></i></button></div>
+<div class="example"><span class="tag">示例文本</span><div>项目代号是 <mark>青竹</mark>。<span class="muted"> …… 中间隔了 3,000 多个 token …… </span>请问这个项目的代号 <mark>是</mark> <b>▢</b></div></div>
+<p class="lead">末尾的「是」要找回开头的「青竹」。同一条输入，滑窗只能直接读近处，稀疏索引有机会选中远处的线索。</p>
+<details class="walkthrough"><summary>对照 L1 和 L2 的计算顺序</summary>
+<div class="routes" aria-label="点击路径中的模块查看讲解">
+ <div><b>L01</b><button data-lesson="1" class="amber">Engram 注入</button><i data-icon="arrow"></i><button data-lesson="2">iHC 读取 → MLA</button><i data-icon="arrow"></i><button data-lesson="3" class="teal">IndexPool 选组</button><i data-icon="arrow"></i><button data-lesson="0">按权重汇聚 V</button></div>
+ <div><b>L02</b><span>沿用前层残差</span><i data-icon="arrow"></i><button data-lesson="2">iHC 读取 → MLA</button><i data-icon="arrow"></i><button data-lesson="4" class="blue">SWA 取近邻</button><i data-icon="arrow"></i><button data-lesson="0">按权重汇聚 V</button></div>
+</div>
+<p class="note">两层都会先做注意力，再做前馈计算。<b>Engram</b> 按词片段查训练时学到的表，<b>MLA</b> 负责表示 Q、K、V，<b>IndexPool 和 SWA</b> 分别决定各自层可读取的位置。上图省略了归一化、回写与前馈步骤。</p>
+</details>
+<div id="learn">
+<div id="lesson-tabs" class="subnav" aria-label="选择讲解主题">
+<button data-lesson="0">注意力怎么算</button><button data-lesson="1">Engram 记忆</button><button data-lesson="2">MLA 压缩</button><button data-lesson="3">IndexPool 索引</button><button data-lesson="4">SWA 滑窗</button>
+</div>
+<button id="tryDemo" class="btn soft">直接试一试 <i data-icon="right"></i></button>
+<article class="lesson" id="lesson0">
+<div class="theory">
+<h3>选出能看的位置后，怎样决定读多少？</h3>
+<p>每个注意力头都把当前表示映射成查询 <b>Q</b>，把每个可见位置表示为键 <b>K</b> 和值 <b>V</b>。Q 描述“想找什么”，K 用来匹配，V 携带要传给下一步的内容。</p>
+<p>拿末尾的查询 Q 与各个 K 做点积。头宽为 256，分数除以 √256 = 16。被遮蔽的位置不参加归一化，可见位置的分数越高，通常能传回越多的 V。</p>
+<div class="equation">sⱼ = Q · Kⱼ / 16<br>αⱼ = exp(sⱼ) / (exp(sink) + Σᵢ exp(sᵢ))<br>z = Σⱼ αⱼ Vⱼ</div>
+<p>每个头有一个可学习的 <b>sink</b> 分数。它参与分母，没有对应的 V，因此真实位置的权重之和可以小于 1。各头输出再乘上由当前输入产生的 sigmoid 门控，拼接后投影回 3,072 维，经归一化和 iHC 写回 4 路残差。</p>
+</div>
+<div class="demo">
+<h4>试一试 · 改变「青竹」的匹配分数</h4>
+<p>用一个头、三个候选和 V 的一个分量演算。分数为缩放后的示例值。</p>
+<label class="knob">青竹分数<input type="range" min="-3" max="5" value="2" step=".1" id="logit"><output id="logitVal"></output></label>
+<label class="check"><input type="checkbox" id="maskword"> 遮蔽远处的「青竹」</label>
+<div class="scores" id="scores"></div>
+<div id="weighted" class="readout" aria-live="polite"></div>
+<p>勾选遮蔽后再提高分数。这个位置的权重仍为零，说明可见范围先限制了哪些信息可以传入。</p>
+</div>
+</article>
+<article class="lesson" id="lesson1" hidden>
+<div class="theory">
+<h3>Engram 从最近几个 token 里补充什么？</h3>
+<p>在 <b>L1、L11、L21、L31</b>，计算注意力之前先看当前 token 及前两个 token。用末尾的「是」构造二元片段「代号｜是」和三元片段「项目｜代号｜是」。这一步只需要编号，无需扫描整段上下文。</p>
+<p>每一阶用 8 个哈希头把片段编号映射到各自的表地址，每头查得 96 维向量。不同片段可能碰撞，多头让它们有机会在其他表中分开。查到的向量经逐头归一化并拼接。</p>
+<div class="equation">2 种阶数 × 8 头 × 96 维 → 1,536 维<br>共享值投影 → 3,072 维<br>4 路各自门控 → 加回原残差</div>
+<p>每路用自己的隐藏状态和投影键计算相似度，经过带符号的平方根与 sigmoid 得到门控。记忆值经缩放后写入各路。接着 iHC 汇合 4 路，才由 MLA 生成查询。要找到本次文档特有的「青竹」，仍需从上下文读取。</p>
+</div>
+<div class="demo">
+<h4>换一个前缀，哪些查表输入会变化？</h4>
+<div class="tabs" id="prefix"><button data-prefix="项目">项目</button><button data-prefix="会议">会议</button><button data-prefix="设备">设备</button></div>
+<div id="ngrams" aria-live="polite"></div>
+<p>切换最左侧的词只改变三元组。每块代表一个查表头，颜色标识片段是否改变。实际地址由模型词表和哈希参数决定。</p>
+<button class="btn soft" data-walk="eng">查看 L01 记忆张量<i data-icon="arrow"></i></button>
+</div>
+</article>
+<article class="lesson" id="lesson2" hidden>
+<div class="theory">
+<h3>几十个头，为什么每个位置只需 576 个缓存值？</h3>
+<p>多头潜在注意力（MLA）让多个头从同一份低维表示还原 K 和 V。iHC 先加权读取 4 路残差，得到 3,072 维输入 x。接下来 Q 和 KV 两条路径并行计算。</p>
+<p><b>Q 路径</b>　x 压到 1,024 维，归一化后投影成 H 个 256 维查询。前 192 维表示内容，后 64 维加入旋转位置编码。稀疏层的索引查询也从 1,024 维中间量生成。</p>
+<p><b>KV 路径</b>　x 生成 512 维共享潜向量和 64 维位置键。前者可为每个头展开出 192 维内容键与 256 维值，内容键与共享位置键拼合成 256 维 K。</p>
+<div class="equation">Kₕ = [Wₕᴷ c₅₁₂ ∥ RoPE(k₆₄)]<br>Vₕ = Wₕⱽ c₅₁₂</div>
+<p>旋转位置编码让相对位置影响 Q 与 K 的匹配。文本按顺序编码，图像会用到行、列等坐标。交错 MRoPE 的旋转基数在稀疏层为 10,000,000，在滑窗层为 10,000。</p>
+</div>
+<div class="demo">
+<h4>比较单层、单个位置的 KV 表示</h4>
+<div class="tabs" id="head-switch"><button data-head="32">稀疏 · 32 头</button><button data-head="64">滑窗 · 64 头</button></div>
+<div id="latent" aria-live="polite"></div>
+<p>以上按 BF16 折算，仅比较同一层的逻辑展开和压缩表示。实际内核可以不完整展开 K、V。索引器和分配开销另计。</p>
+<button class="btn soft" data-walk="att">逐步展开 Q / K / V<i data-icon="arrow"></i></button>
+</div>
+</article>
+<article class="lesson" id="lesson3" hidden>
+<div class="theory">
+<h3>IndexPool 如何从远处找回「青竹」？</h3>
+<h4 class="step-label">① 每 4 个位置压成一个索引键</h4><p>索引器为每个 token 生成一个 128 维索引键。在每组内，门控投影加上组内位置偏置，沿 4 个位置做 softmax，再对值投影加权求和并归一化。组键用组首位置旋转编码，原始 MLA 缓存仍然保留。</p>
+<h4 class="step-label">② 给历史组打分</h4><p>从 Q 的 1,024 维中间量生成 16 个 128 维索引头。每个头与组键点积，负值由 ReLU 截为 0，再按当前 token 产生的头权重汇总。这 16 个头负责找位置，主注意力另有 32 个头。</p>
+<div class="equation">组分数(g) = Σₕ wₕ · ReLU(qₕ · kᵍ)<br>最多 511 个历史组 × 4 + 当前组 1～4 个位置</div>
+<h4 class="step-label">③ 展开组，回到原始 token</h4><p>仅历史完整组参与排名，当前组必留且只看到自己及以前的位置。入选组里的 token 各自参与主注意力，最终权重由 Q、K 重新计算。未满 2,048 个有效位置时，剩余索引槽位可用 −1 补齐。</p>
+</div>
+<div class="demo">
+<h4>缩小演示 · 6 组里保留 3 组</h4>
+<p>每组仍有 4 个位置。为方便手算，将真实的 512 组预算缩为 3 组。G0 含「青竹」，G5 是当前组。</p>
+<label class="knob">G0 得分<input id="groupScore" type="range" min="0" max="100" value="90"><output id="groupVal"></output></label>
+<label class="knob">当前位置<input id="groupPos" type="range" min="20" max="23" value="21"><output id="posVal"></output></label>
+<div id="group-grid"></div><div class="readout" id="group-result" aria-live="polite"></div>
+<p>尝试把 G0 降到 60 分。只要它跌出历史前两名，即使里面有答案，本层也无法直接读到它。当前组不参加竞争。</p>
+<button class="btn soft" data-walk="idx">查看索引器张量<i data-icon="arrow"></i></button>
+</div>
+</article>
+<article class="lesson" id="lesson4" hidden>
+<div class="theory">
+<h3>滑窗如何用固定开销处理附近的词？</h3>
+<p>SWA 是因果滑动窗口注意力。对位置 q，窗口向左覆盖最多 511 个历史 token，加上自己共 512 个。未来位置永远不可见。每向右生成一个 token，已满的窗口就移出最左边一个位置。</p>
+<div class="equation">可见键位置 k ∈ [max(0, q − 511), q]<br>可见数量 = min(q + 1, 512)</div>
+<p>窗口内的每个位置都能参与 64 头主注意力，贡献大小仍由 Q 和 K 决定。窗口可直接利用附近的「项目」「代号」，超过 511 步的「青竹」无法在这一层被直接读取。</p>
+<p>多层堆叠可以间接传递更远的信息。只考虑连续 3 层滑窗，最远可沿 3 次注意力向前传 3 × 511 = 1,533 步。Hy4 flash 随后插入一个稀疏层，给更远的线索一次直接参与的机会。</p>
+</div>
+<div class="demo">
+<h4>窗口什么时候丢掉第一个 token？</h4>
+<div class="tabs" id="positions"><button data-pos="510">q = 510</button><button data-pos="511">511</button><button data-pos="512">512</button><button data-pos="3327">3,327</button></div>
+<div id="window-demo" aria-live="polite"></div>
+<p>下方可逐位移动查询。蓝色为窗口内，灰色为已移出，虚线为未来位置。中间省略连续的历史位置。</p>
+<label class="knob">查询 q<input type="range" id="slideq" min="0" max="4095" value="512"><output id="slideVal"></output></label>
+<button class="btn soft" data-walk="swa">查看滑窗张量<i data-icon="arrow"></i></button>
+</div>
+</article>
+<div class="spread lesson-footer"><button class="btn" id="prevLesson"><i data-icon="left"></i>上一节</button><span class="small" id="lesson-status"></span><button class="btn soft" id="nextLesson"></button></div>
+</div>
+</section>
+<section class="panel section" id="map-panel">
+<div class="section-title"><div class="row"><h2><i data-icon="grid"></i>两种注意力的可见范围</h2><span class="caption">每行代表一次查询</span></div><button class="btn" id="attTrace">查看 Q / K / V 形状<i data-icon="arrow"></i></button></div>
+<p class="map-how">横轴是被读取的键位置，纵轴是查询位置。点击图中任意一行，或拖动滑块，比较同一查询在两类层中能直接读到哪些 token。右上方的空白三角形是未来位置。</p>
+<div class="controls">
+<label>序列长度<select id="sequence"><option>512</option><option>1024</option><option>2048</option><option selected>4096</option><option>8192</option></select></label>
+<label class="slide">查询位置 q <input id="query" type="range" min="0" max="4095" value="3327"><output for="query" id="qnum">3327</output></label>
+<button class="btn" id="last">移到末位</button>
+</div>
+<div class="pair">
+<div class="box">
+<div class="spread"><h3>IndexPool · 稀疏注意力</h3><span class="tag" id="spnum"></span></div>
+<div class="heat"><canvas id="sparsemap" aria-label="按组筛选的因果稀疏掩码示意"></canvas><div class="y"><span>0</span>查询 q<span>↓</span></div><div class="x"><span>0</span>键位置 k →<span class="endpos"></span></div><i class="indicator"></i></div>
+<div class="readrow">当前行<canvas id="sparse-row" aria-label="当前查询的稀疏可见位置"></canvas></div>
+<div class="dataline" id="index-count"></div>
+<p>每 4 个 token 的索引键经门控池化得到一个组键。16 个 128 维索引头对历史组打分，选出至多 511 个完整组，再加上当前组里截至 q 的位置。主注意力在选中的原始 token 上计算。</p>
+</div>
+<div class="box">
+<div class="spread"><h3>SWA · 滑动窗口</h3><span class="tag blue" id="swnum"></span></div>
+<div class="heat"><canvas id="swamap" aria-label="连续 512 个位置的因果滑窗掩码"></canvas><div class="y"><span>0</span>查询 q<span>↓</span></div><div class="x"><span>0</span>键位置 k →<span class="endpos"></span></div><i class="indicator"></i></div>
+<div class="readrow">当前行<canvas id="swa-row" aria-label="当前查询的滑窗可见位置"></canvas></div>
+<div class="dataline" id="window-count"></div>
+<p>每个查询保留自己和最多 511 个相邻历史位置。移到长序列末尾时，远处的位置会移出窗口。主干在连续 3 个滑窗层之后插入一个稀疏层，让信息再次跨越局部窗口。</p>
+</div>
+</div>
+<div class="legendline"><span><i class="swatch" style="--c:#efa333;height:3px;width:19px"></i>选中的查询行</span><span>彩色表示可见位置，空白表示被遮蔽</span><span>右上角显示可见数 / 已有位置数。主图按行采样，当前行按 token 计算。稀疏组分数为模拟值，假设单序列且无填充。</span></div>
+<details><summary>两类注意力如何共享 MLA 结构？</summary><p>两种层都用多头潜在注意力（MLA）。Q 先压到 1,024 维，再展开成多头。每个头的 Q 和 K 都由 192 维内容与 64 维旋转位置编码组成。KV 路径只需为每个位置保留 512 维潜向量和 64 维共享位置键。稀疏层使用 32 个主注意力头，滑窗层使用 64 个，二者的 V 头均为 256 维。</p><p>图文位置使用交错的 MRoPE，稀疏层与滑窗层的旋转基数分别为 10,000,000 和 10,000。每个头另有可学习的 sink 分数，它参与 softmax 归一化，但没有对应的 V。结果再经过逐元素 sigmoid 门控及输出投影。</p></details>
+</section>
+<section id="experts" class="panel section">
+<div class="section-title"><h2><i data-icon="branch"></i>专家与记忆</h2><div class="tabs" id="labs"><button class="active" data-lab="moe">LatentMoE</button><button data-lab="mem">Engram</button></div></div>
+<div class="controls"><span>选择当前 token</span><div class="tokens" id="tokens"></div><small>示例分词与路由分数，未加载模型权重</small></div>
+<div id="lab-content" class="lab"></div>
+</section>
+<section id="trace" class="panel section">
+<div class="section-title"><div class="row"><h2><i data-icon="tensor"></i>张量形状追踪</h2><span class="caption">Tensor shapes</span></div><button class="btn" id="export"><i data-icon="download"></i>导出当前 CSV</button></div>
+<div class="controls" id="trace-control">
+<div id="modes" class="tabs"><button data-mode="pre" class="active">预填充 Prefill</button><button data-mode="dec">逐词解码 Decode</button></div>
+<label>主干层 <select id="layer-select"></select></label>
+<label>批量 B<input id="batch" type="number" min="1" max="128" value="1"></label>
+<label>总长度 T<input id="length" type="number" min="1" max="1048576" value="4096"></label>
+<button class="btn soft" id="million">设为 1M</button>
+</div>
+<p id="shape-note" class="note" aria-live="polite"></p>
+<div class="subnav" id="paths">
+<button data-path="main" class="active">主干全程</button><button data-path="att">MLA 注意力</button><button data-path="ff">前馈网络</button><button data-path="eng">Engram</button><button data-path="vision">视觉编码器</button>
+</div>
+<div class="trace-body">
+<div id="steps"></div><div class="box" id="tensor" aria-live="polite"></div>
+</div>
+<details open><summary>主干 KV 缓存估算 · BF16</summary><div id="cache"></div><p>按每个位置 576 个 BF16 数值、滑窗逻辑容量 512 估算。稀疏层需要保留完整历史 KV 供后续检索，2,048 只限制单次读取数。这里不计索引缓存、页对齐、临时张量与模型权重，实际显存随推理后端变化。</p></details>
+</section>
+<section class="panel section" id="weights">
+<div class="section-title"><h2><i data-icon="layers"></i>参数与存储</h2><button class="btn" data-source>统计口径与原始资料</button></div>
+<p>开源模型说明的分项合计约 220.28B。下方按参数个数估计纯权重容量，条形长度代表各模块占比。统一精度假设用于比较，实际文件可能混合精度并带有额外的缩放参数。</p>
+<div class="controls"><label>假设存储精度<select id="storage"><option value="2">BF16 · 2 字节</option><option value="1">8 bit · 1 字节</option><option value="0.5">4 bit · 0.5 字节</option></select></label><b id="totalStorage"></b><small>1 GB = 10⁹ 字节</small></div>
+<div class="weight-list"></div>
+<div class="pair"><div class="box"><h3>为什么激活参数远少于总参数？</h3><p class="note">每个 MoE 层只选用 512 个路由专家中的 16 个，另有一个始终启用的共享专家。Engram 只读取对应词片段的表项。模型卡给出文本路径约 11.3B，视觉编码器约 0.43B。</p></div><div class="box"><h3>怎样估算推理显存？</h3><p class="note">还要考虑 KV、索引器、激活张量和分片布局。单个历史位置在一层 MLA 中保留 576 个数，12 层长程缓存与 30 层滑窗缓存的长度不同。</p><div class="quicklinks"><button id="wcache">按上下文长度估算 KV 缓存 →</button></div></div></div>
+</section>
+<footer><a href="#home">Hy4 flash　/　架构总览</a><button data-source>数据口径与原始资料<i data-icon="book"></i></button></footer>
+</main>
+<dialog id="sources" aria-labelledby="src-title">
+<div class="spread"><h2 id="src-title"><i data-icon="book"></i>参考资料与数据口径</h2><button class="iconbtn" id="close" aria-label="关闭"><i data-icon="close"></i></button></div>
+<div class="dialog-body">
+<p>本页聚焦腾讯混元 Hy4 flash 的开源指令模型。层号均从 0 开始，B 表示十亿参数，1M 上下文对应 1,048,576 个 token。</p>
+<a target="_blank" rel="noopener" href="https://github.com/Tencent-Hunyuan/Hy4-flash/blob/main/README_CN.md">01　腾讯混元 · 开源模型说明<i data-icon="link"></i></a>
+<p>用于参数分项、混合层布局、视觉编码器和 DFly2。开源说明列出主模型 155.5B、Engram 63.5B、ViT 0.43B、草稿网络 0.85B，合计约 220B。文本激活约 11.3B，视觉编码器另有 0.43B，概览使用官方约数 12B。</p>
+<a target="_blank" rel="noopener" href="https://huggingface.co/tencent/Hy4-flash/blob/main/config.json">02　tencent/Hy4-flash · config.json<i data-icon="link"></i></a>
+<p>用于逐层核对 layer_types、mlp_layer_types、MLA 维度、专家数量、索引器参数和 dfly_target_kv_layers。</p>
+<a target="_blank" rel="noopener" href="https://raw.githubusercontent.com/huggingface/transformers/refs/pull/50903/head/src/transformers/models/hy_v4_flash/modeling_hy_v4_flash.py">03　Transformers · 参考实现 #50903<i data-icon="link"></i></a>
+<p>依据 HYV4FlashAttention、select_compression_indices、HYV4FlashMoE 和 HYV4FlashDecoderLayer 等函数推导。Engram 使用 layer_idx + 1 判断是否注入，配置中的 2、12、22、32 对应本页 L1、L11、L21、L31。</p>
+<a target="_blank" rel="noopener" href="https://hy.tencent.com/research/hy4-flash">04　腾讯混元 · Hy4 flash 发布文章<i data-icon="link"></i></a>
+<p>发布文章列出 224B 总参数和 64B Engram。开源仓库的分项统计与发布页存在差异，官方未在上述资料中给出差异原因。本页以开源模型说明及权重配置为准。</p>
+<div class="box"><h4>怎样解读演示</h4><p>立体图用抽象的模块和连线表达计算关系，图中层片颜色对应下方分布。注意力讲解中的词块、匹配分数、V 分量和分组得分均为教学示例，缩小演示使用 3 组预算，实际配置上限为 512 组。注意力掩码与专家选择使用确定性的示例分数。形状、元素数量和容量由配置推导，未执行模型推理或显存实测。参考实现链接指向开发分支，后续代码可能更新。</p></div>
+<div class="box"><h4>更多链接</h4><a target="_blank" rel="noopener" href="https://huggingface.co/tencent/Hy4-flash/tree/main">Hugging Face 模型权重 ↗</a><a target="_blank" rel="noopener" href="https://github.com/huggingface/transformers/pull/50903/files">Transformers 源码对照 ↗</a><a target="_blank" rel="noopener" href="https://github.com/oumaekumi/model-architecture">交互参考 · Model Atlas ↗</a></div>
+</div></dialog>
+
+<script src="../../../assets/site.js"></script>
+<script src="./script.js"></script>
+</body>
+</html>
